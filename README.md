@@ -35,7 +35,7 @@ Built around **Prompt Engineering, AI Tool Scouting, and Vibe Coding**, this por
   - Supabase-backed rate limiting across chat and feedback endpoints, plus Google reCAPTCHA v3 verification on session start.
   - Discord webhook `allowed_mentions: { parse: [] }` and payload length capping to prevent mention pings and truncation errors.
 - **🎨 Interactive Experience:**
-  - Three.js 3D particle canvas, GSAP scroll animations, Web Audio synthesized soundscapes, Dark/Light mode toggle, and 173+ verified skill badges (including 123+ Google Cloud Skills Boost badges).
+  - Three.js 3D particle canvas, GSAP scroll animations, Web Audio synthesized soundscapes, Dark/Light mode toggle, and 192+ verified skill badges (including 142+ Google Cloud Skills Boost badges).
 - **⚡ Automated Supabase Keep-Alive (`.github/workflows/keep-supabase-alive.yml`):**
   - Scheduled GitHub Actions workflow pinging Supabase 3 days a week (Mon/Wed/Fri) to prevent free-tier inactivity pausing.
 

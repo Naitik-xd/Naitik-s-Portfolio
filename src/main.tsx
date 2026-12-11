@@ -4,6 +4,7 @@ import App from './App.tsx';
 import './index.css';
 import { inject } from '@vercel/analytics';
 import CanvasBackground from './components/CanvasBackground';
+import SakuraRain from './components/SakuraRain';
 
 // Inject Vercel Web Analytics
 inject();
@@ -13,6 +14,15 @@ if (canvasRootElement) {
   createRoot(canvasRootElement).render(
     <StrictMode>
       <CanvasBackground />
+    </StrictMode>,
+  );
+}
+
+const sakuraRootElement = document.getElementById('sakura-root');
+if (sakuraRootElement) {
+  createRoot(sakuraRootElement).render(
+    <StrictMode>
+      <SakuraRain />
     </StrictMode>,
   );
 }
