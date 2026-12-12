@@ -46,8 +46,9 @@ Built around **Prompt Engineering, AI Tool Scouting, and Vibe Coding**, this por
 - **Bioluminescent Streetlight** — Built via prompt-driven vibe coding with Claude & Lovable ([Live](https://bioluminescent-streetlights.lovable.app))
 - **Luminae Bay** — AI-powered salon booking & styling consultation platform ([Live](https://luminae-bay.vercel.app/))
 - **StageMap** — 8-hour hackathon build for local event discovery & digital ticketing ([Live](https://na1t1k-hackathon3.vercel.app/))
+- **Google Code Vipassana Season 16** — Top 100 Leaderboard (**Position 52**) ([Leaderboard Proof](https://drive.google.com/file/d/1UfeM4tQpMZLshIYtV9pNi9i2PSGes-Bh/view?usp=drivesdk) | [Certificate](https://drive.google.com/file/d/1XbHwYZ_2UBcfzljJ7DVBPhsH2LldfPFf/view?usp=drivesdk))
 - **Lumen Vibe** — 24-hour build for **Shinchan Online Hackathon 2026** by Devengers & Unstop (**Rank 24 / 746**) ([Live](https://lumen-vibe.vercel.app/))
-- **Google Code Vipassana Season 16** — Top 100 Leaderboard (**Position 52**) ([Event](https://rsvp.withgoogle.com/events/cv?pli=1))
+- **Claude AI Quiz Challenge 2026** (BYAMN) — **Rank 66 / 7,611 Registrations** (Top 0.9%) ([Official Results](https://www.linkedin.com/feed/update/urn:li:activity:7534097387045183488))
 - **Ideathon 2025** — Top 100 / 1,400 Globally
 - **MDI Gurugram Photography** — Selected Entry (*Sky Tower*, **4th / 135**)
 
