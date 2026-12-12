@@ -14,7 +14,7 @@ async function startServer() {
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'", "https://www.google.com/recaptcha/", "https://www.gstatic.com/recaptcha/"],
+          scriptSrc: ["'self'", "https://www.google.com/recaptcha/", "https://www.gstatic.com/recaptcha/", "https://www.clarity.ms", "https://scripts.clarity.ms"],
           frameSrc: ["'self'", "https://www.google.com/recaptcha/"],
           objectSrc: ["'none'"],
           styleSrc: [
@@ -29,7 +29,8 @@ async function startServer() {
             "ws:", // For Vite HMR
             "https://generativelanguage.googleapis.com", 
             "https://vitals.vercel-insights.com",
-            "https://raw.githubusercontent.com", 
+            "https://raw.githubusercontent.com",
+            "https://*.clarity.ms",
             "*"
           ],
           frameAncestors: ["*"],
