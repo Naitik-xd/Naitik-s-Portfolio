@@ -1,6 +1,15 @@
 export const config = { maxDuration: 60 };
 
+import crypto from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
+
+function verifyAdminPass(candidate, expected) {
+  if (!candidate || !expected) return false;
+  const a = Buffer.from(String(candidate));
+  const b = Buffer.from(String(expected));
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 const RATE_LIMIT_MAX = 20;
 const RATE_LIMIT_WINDOW = 3 * 60 * 60 * 1000; // 3 hours
@@ -80,10 +89,11 @@ export default async function handler(req, res) {
 
     // Handle admin unban command
     if (message && message.startsWith('/admin-unban')) {
-      const parts = message.split(' ');
+      const parts = message.trim().split(/\s+/);
       const pass = process.env.ADMIN_PASSWORD ? process.env.ADMIN_PASSWORD.trim() : null;
+      const providedPass = parts.slice(2).join(' ').trim();
       
-      if (pass && message.includes(pass)) {
+      if (pass && verifyAdminPass(providedPass, pass)) {
         let targetIp = parts[1] ? parts[1].trim().toLowerCase() : '';
         if (targetIp === 'me') targetIp = ip;
         
@@ -95,10 +105,11 @@ export default async function handler(req, res) {
 
     // Handle admin ban command
     if (message && message.startsWith('/admin-ban')) {
-      const parts = message.split(' ');
+      const parts = message.trim().split(/\s+/);
       const pass = process.env.ADMIN_PASSWORD ? process.env.ADMIN_PASSWORD.trim() : null;
+      const providedPass = parts.slice(2).join(' ').trim();
       
-      if (pass && message.includes(pass)) {
+      if (pass && verifyAdminPass(providedPass, pass)) {
         let targetIp = parts[1] ? parts[1].trim().toLowerCase() : '';
         if (targetIp === 'me') targetIp = ip;
         

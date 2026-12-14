@@ -678,12 +678,10 @@ font-weight:800;color:white">AI</div>` }
             }
           });
 
-          // Stronger navbar shadow control
+          // Floating glass pill elevation on scroll
           const navbar = document.getElementById('navbar');
-          if (window.scrollY > 20) {
-            navbar.classList.add('bg-background/80', 'backdrop-blur-xl', 'border-b', 'border-outline', 'shadow-[0_10px_30px_rgba(7,9,26,0.85)]');
-          } else {
-            navbar.classList.remove('bg-background/80', 'backdrop-blur-xl', 'border-b', 'border-outline', 'shadow-[0_10px_30px_rgba(7,9,26,0.85)]');
+          if (navbar) {
+            navbar.classList.toggle('nav-scrolled', window.scrollY > 20);
           }
         });
 

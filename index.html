@@ -328,163 +328,147 @@
         background: var(--background) !important;
         color: var(--text-white) !important;
       }
-      /* Horizontal Navbar Gradient Silk Ribbon — Full Vivid Presence, Zero White Veil */
-      @keyframes nav-silk-flow {
+      /* Floating Glass Pill Navbar with Animated Silk-Gradient Rim */
+      @keyframes nav-rim-flow {
         0% { background-position: 0% 50%; }
-        100% { background-position: 200% 50%; }
-      }
-      @keyframes nav-silk-shimmer {
-        0% { transform: translateX(-110%) skewX(-24deg); }
-        100% { transform: translateX(320%) skewX(-24deg); }
+        100% { background-position: 220% 50%; }
       }
 
-      #navbar,
-      #navbar.bg-background\/80,
-      body.light-mode #navbar,
-      body.light-mode #navbar.bg-background\/80 {
+      #navbar {
         background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
-        border-color: transparent !important;
-        box-shadow: 0 10px 30px -10px rgba(7, 9, 26, 0.45) !important;
-      }
-      body.light-mode #navbar,
-      body.light-mode #navbar.bg-background\/80 {
-        box-shadow: 0 10px 28px -8px rgba(79, 70, 229, 0.28) !important;
       }
 
-      .nav-silk-wave {
-        background-image:
-          /* Fine horizontal Stripe-grade silk fiber striations */
-          repeating-linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.22) 0px,
-            rgba(255, 255, 255, 0.0) 1.2px,
-            rgba(7, 9, 26, 0.08) 2.4px,
-            rgba(255, 255, 255, 0.0) 4px
-          ),
-          /* Sculpted 3D ribbon fold lighting (top gloss + deep bottom contour) */
-          linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.20) 0%,
-            rgba(255, 255, 255, 0.0) 34%,
-            rgba(7, 9, 26, 0.14) 100%
-          ),
-          /* Rich flowing chromatic silk ribbon matching left & right 3D ribbons */
-          linear-gradient(
-            90deg,
-            #e11d74 0%,
-            #ea580c 16%,
-            #d97706 30%,
-            #0284c7 50%,
-            #4338ca 70%,
-            #7e22ce 86%,
-            #e11d74 100%
-          );
-        background-size: 100% 100%, 100% 100%, 200% 100%;
-        animation: nav-silk-flow 14s linear infinite;
-        opacity: 0.94;
-      }
-      body.light-mode .nav-silk-wave {
-        background-image:
-          repeating-linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.26) 0px,
-            rgba(255, 255, 255, 0.0) 1.2px,
-            rgba(15, 23, 42, 0.06) 2.4px,
-            rgba(255, 255, 255, 0.0) 4px
-          ),
-          linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.24) 0%,
-            rgba(255, 255, 255, 0.0) 36%,
-            rgba(15, 23, 42, 0.10) 100%
-          ),
-          linear-gradient(
-            90deg,
-            #ff2e93 0%,
-            #ff6a00 17%,
-            #f59e0b 32%,
-            #0ea5e9 52%,
-            #4f46e5 72%,
-            #9333ea 87%,
-            #ff2e93 100%
-          );
-        opacity: 0.96;
-      }
-
-      .nav-silk-glint {
-        background: linear-gradient(
-          90deg,
-          transparent 0%,
-          rgba(255, 255, 255, 0.24) 50%,
-          transparent 100%
-        );
-        animation: nav-silk-shimmer 7.5s ease-in-out infinite;
-      }
-      .nav-silk-edge {
-        background: linear-gradient(
-          90deg,
-          #ff79c6 0%,
-          #ffd166 25%,
-          #38bdf8 52%,
-          #a78bfa 78%,
-          #ff79c6 100%
-        );
-        background-size: 200% 100%;
-        animation: nav-silk-flow 9s linear infinite;
-        opacity: 0.92;
-      }
-
-      /* Crystal-clear contrast for NA brand, links & controls over the vivid silk ribbon */
-      #navbar .nav-brand,
-      body.light-mode #navbar .nav-brand {
-        color: #ffffff !important;
-        text-shadow: 0 2px 12px rgba(7, 9, 26, 0.42);
-      }
-      #navbar .nav-links a,
-      body.light-mode #navbar .nav-links a {
-        color: #ffffff !important;
-        font-weight: 700;
-        padding: 0.35rem 0.7rem;
+      .nav-pill-shell {
+        position: relative;
+        padding: 1.5px;
         border-radius: 9999px;
-        text-shadow: 0 1px 10px rgba(7, 9, 26, 0.45);
-        transition: background-color 0.2s ease, transform 0.2s ease;
+        background-image: linear-gradient(
+          90deg,
+          #ff2e93 0%,
+          #ff7b00 18%,
+          #fbbf24 34%,
+          #0ea5e9 54%,
+          #4f46e5 74%,
+          #a855f7 88%,
+          #ff2e93 100%
+        );
+        background-size: 220% 100%;
+        animation: nav-rim-flow 12s linear infinite;
+        box-shadow: 0 12px 34px -10px rgba(7, 9, 26, 0.72), 0 0 22px -6px rgba(79, 70, 229, 0.28);
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
       }
-      #navbar .nav-links a:hover,
-      body.light-mode #navbar .nav-links a:hover {
+      .nav-pill-shell::before {
+        content: '';
+        position: absolute;
+        inset: -2px;
+        border-radius: 9999px;
+        background: inherit;
+        background-size: inherit;
+        animation: inherit;
+        filter: blur(10px);
+        opacity: 0.26;
+        z-index: -1;
+        pointer-events: none;
+        transition: opacity 0.3s ease;
+      }
+      #navbar.nav-scrolled .nav-pill-shell {
+        box-shadow: 0 18px 42px -12px rgba(7, 9, 26, 0.88), 0 0 28px -6px rgba(56, 189, 248, 0.34);
+      }
+      #navbar.nav-scrolled .nav-pill-shell::before {
+        opacity: 0.36;
+      }
+
+      .nav-pill-inner {
+        background: rgba(10, 14, 32, 0.86);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        transition: background-color 0.3s ease, box-shadow 0.3s ease;
+      }
+      #navbar.nav-scrolled .nav-pill-inner {
+        background: rgba(8, 11, 26, 0.94);
+      }
+
+      /* Dark Mode Controls & Links inside the Pill */
+      #navbar .nav-brand {
         color: #ffffff !important;
-        background-color: rgba(7, 9, 26, 0.24);
+      }
+      #navbar .nav-links a {
+        color: rgba(226, 232, 240, 0.84) !important;
+        font-weight: 600;
+        padding: 0.4rem 0.85rem;
+        border-radius: 9999px;
+        transition: color 0.2s ease, background-color 0.2s ease;
+      }
+      #navbar .nav-links a:hover {
+        color: #ffffff !important;
+        background-color: rgba(255, 255, 255, 0.09);
       }
       #navbar #sound-toggle:not(.bg-primaryBlue),
       #navbar #theme-toggle {
-        background: rgba(7, 9, 26, 0.74) !important;
-        border-color: rgba(255, 255, 255, 0.34) !important;
-        color: #ffffff !important;
-        box-shadow: 0 4px 14px rgba(7, 9, 26, 0.36) !important;
+        background: rgba(255, 255, 255, 0.06) !important;
+        border-color: rgba(255, 255, 255, 0.15) !important;
+        color: #f8fafc !important;
+        box-shadow: none !important;
       }
       #navbar #sound-toggle:not(.bg-primaryBlue):hover,
       #navbar #theme-toggle:hover {
-        background: rgba(7, 9, 26, 0.90) !important;
-        border-color: rgba(255, 255, 255, 0.58) !important;
+        background: rgba(255, 255, 255, 0.14) !important;
+        border-color: rgba(255, 255, 255, 0.30) !important;
+      }
+
+      /* Light Mode Floating Smoked-Pearl Pill with Silk Rim */
+      body.light-mode .nav-pill-shell {
+        box-shadow: 0 14px 32px -12px rgba(15, 23, 42, 0.18), 0 0 20px -6px rgba(79, 70, 229, 0.22);
+      }
+      body.light-mode .nav-pill-shell::before {
+        opacity: 0.22;
+      }
+      body.light-mode #navbar.nav-scrolled .nav-pill-shell {
+        box-shadow: 0 18px 38px -12px rgba(15, 23, 42, 0.24), 0 0 24px -6px rgba(14, 165, 233, 0.28);
+      }
+      body.light-mode .nav-pill-inner {
+        background: linear-gradient(
+          180deg,
+          rgba(246, 248, 253, 0.92) 0%,
+          rgba(237, 241, 250, 0.90) 100%
+        );
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      }
+      body.light-mode #navbar.nav-scrolled .nav-pill-inner {
+        background: linear-gradient(
+          180deg,
+          rgba(248, 250, 255, 0.96) 0%,
+          rgba(239, 243, 252, 0.95) 100%
+        );
+      }
+      body.light-mode #navbar .nav-brand {
+        color: #0b1120 !important;
+      }
+      body.light-mode #navbar .nav-links a {
+        color: #334155 !important;
+      }
+      body.light-mode #navbar .nav-links a:hover {
+        color: #0284c7 !important;
+        background-color: rgba(15, 23, 42, 0.06);
       }
       body.light-mode #navbar #sound-toggle:not(.bg-primaryBlue),
       body.light-mode #navbar #theme-toggle {
-        background: rgba(255, 255, 255, 0.95) !important;
-        border-color: rgba(255, 255, 255, 0.9) !important;
+        background: rgba(15, 23, 42, 0.05) !important;
+        border-color: rgba(15, 23, 42, 0.12) !important;
         color: #0f172a !important;
-        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18) !important;
       }
       body.light-mode #navbar #sound-toggle:not(.bg-primaryBlue):hover,
       body.light-mode #navbar #theme-toggle:hover {
-        background: #ffffff !important;
-        transform: translateY(-1px);
+        background: rgba(15, 23, 42, 0.10) !important;
+        border-color: rgba(15, 23, 42, 0.22) !important;
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .nav-silk-wave,
-        .nav-silk-glint,
-        .nav-silk-edge {
+        .nav-pill-shell,
+        .nav-pill-shell::before {
           animation: none !important;
         }
       }
@@ -796,40 +780,37 @@
     <div class="custom-cursor-dot hidden md:block fixed w-2.5 h-2.5 bg-white rounded-full pointer-events-none z-[10000] -translate-x-1/2 -translate-y-1/2 mix-blend-difference shadow-[0_0_10px_#ffffff]"></div>
     <div class="custom-cursor-ring hidden md:block fixed w-9 h-9 border border-white/60 rounded-full pointer-events-none z-[9999] -translate-x-1/2 -translate-y-1/2 mix-blend-difference" style="transition: transform 0.05s linear, border-color 0.2s, background-color 0.2s;"></div>
 
-    <!-- Fixed Top Navigation -->
-    <nav id="navbar" class="fixed top-0 left-0 w-full z-[1000] transition-all duration-300 border-b border-transparent py-4 px-6 md:px-12 flex items-center justify-between overflow-hidden" style="z-index: 1000;">
-      <!-- Horizontal Gradient Silk Ribbon Backdrop -->
-      <div class="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
-        <div class="nav-silk-wave absolute inset-0"></div>
-        <div class="nav-silk-glint absolute inset-y-0 left-0 w-1/3"></div>
-        <div class="nav-silk-edge absolute bottom-0 left-0 right-0 h-[2.5px]"></div>
-      </div>
+    <!-- Fixed Floating Glass Pill Navigation with Silk Rim -->
+    <nav id="navbar" class="fixed top-0 left-0 w-full z-[1000] pointer-events-none flex justify-center px-3 sm:px-6 pt-3.5 sm:pt-4 transition-all duration-300" style="z-index: 1000;">
+      <div class="nav-pill-shell pointer-events-auto w-full max-w-[920px]">
+        <div class="nav-pill-inner w-full rounded-full px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+          <div class="flex items-center">
+            <span class="nav-brand font-sora font-extrabold text-white text-xl sm:text-2xl tracking-wider select-none">NA</span>
+          </div>
+          
+          <!-- Center Desktop Navigation Links -->
+          <div class="nav-links hidden md:flex items-center gap-2 font-space text-xs uppercase tracking-widest">
+            <a href="#about">About</a>
+            <a href="#skills">Skills</a>
+            <a href="#work">Work</a>
+            <a href="#hackathons">Arena</a>
+            <a href="#proof">Badges</a>
+          </div>
 
-      <div class="relative z-10 flex items-center">
-        <span class="nav-brand font-sora font-extrabold text-white text-2xl tracking-wider select-none">NA</span>
-      </div>
-      
-      <!-- Center Desktop Navigation Links -->
-      <div class="nav-links relative z-10 hidden md:flex items-center gap-6 font-space text-xs uppercase tracking-widest text-white">
-        <a href="#about" class="hover:text-white transition-colors">About</a>
-        <a href="#skills" class="hover:text-white transition-colors">Skills</a>
-        <a href="#work" class="hover:text-white transition-colors">Work</a>
-        <a href="#hackathons" class="hover:text-white transition-colors">Arena</a>
-        <a href="#proof" class="hover:text-white transition-colors">Badges</a>
-      </div>
-
-      <!-- Right Toggle Buttons -->
-      <div class="relative z-10 flex items-center gap-3">
-        <!-- Sound Toggle -->
-        <button id="sound-toggle" aria-label="Toggle Sound" class="flex items-center gap-2 px-3 py-1.5 border border-outline bg-surface/40 hover:bg-white/10 text-white rounded-full text-[10px] font-space uppercase tracking-widest cursor-pointer transition-all duration-300">
-          <i data-lucide="music-4" class="w-3.5 h-3.5 animate-pulse"></i>
-          <span id="sound-text">Sound: Off</span>
-        </button>
-        <!-- Theme Toggle -->
-        <button id="theme-toggle" aria-label="Toggle Theme" class="flex items-center justify-center p-2 border border-outline bg-surface/40 hover:bg-white/10 text-white rounded-full cursor-pointer transition-all duration-300" title="Toggle Theme" style="width: 32px; height: 32px;">
-          <i data-lucide="sun" class="w-4 h-4 hidden dark-icon"></i>
-          <i data-lucide="moon" class="w-4 h-4 light-icon"></i>
-        </button>
+          <!-- Right Toggle Buttons -->
+          <div class="flex items-center gap-2.5">
+            <!-- Sound Toggle -->
+            <button id="sound-toggle" aria-label="Toggle Sound" class="flex items-center gap-2 px-3 py-1.5 border border-outline bg-surface/40 hover:bg-white/10 text-white rounded-full text-[10px] font-space uppercase tracking-widest cursor-pointer transition-all duration-300">
+              <i data-lucide="music-4" class="w-3.5 h-3.5 animate-pulse"></i>
+              <span id="sound-text">Sound: Off</span>
+            </button>
+            <!-- Theme Toggle -->
+            <button id="theme-toggle" aria-label="Toggle Theme" class="flex items-center justify-center p-2 border border-outline bg-surface/40 hover:bg-white/10 text-white rounded-full cursor-pointer transition-all duration-300" title="Toggle Theme" style="width: 32px; height: 32px;">
+              <i data-lucide="sun" class="w-4 h-4 hidden dark-icon"></i>
+              <i data-lucide="moon" class="w-4 h-4 light-icon"></i>
+            </button>
+          </div>
+        </div>
       </div>
     </nav>
 
