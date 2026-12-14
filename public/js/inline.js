@@ -906,6 +906,48 @@ font-weight:800;color:white">AI</div>` }
         // ==========================================
         // GENERAL INTERSECTION OBSERVER
         // ==========================================
+        const revealTiltCard = (card, delaySec = 0) => {
+          if (card.dataset.revealed === '1') return;
+          card.dataset.revealed = '1';
+          if (typeof gsap !== 'undefined') {
+            gsap.fromTo(
+              card,
+              { opacity: 0, scale: 0.92, y: 18 },
+              {
+                opacity: 1,
+                scale: 1,
+                y: 0,
+                duration: 0.75,
+                delay: delaySec,
+                ease: 'back.out(1.4)',
+                onComplete: () => {
+                  gsap.set(card, { clearProps: 'transform,opacity' });
+                  card.style.opacity = '1';
+                }
+              }
+            );
+          } else {
+            card.style.opacity = '1';
+          }
+        };
+
+        // Per-card observer ensures tall single-column sections on mobile ALWAYS reveal every card
+        const cardRevealObserver = new IntersectionObserver((entries) => {
+          let batchIdx = 0;
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              const card = entry.target;
+              revealTiltCard(card, Math.min(batchIdx * 0.1, 0.35));
+              batchIdx += 1;
+              cardRevealObserver.unobserve(card);
+            }
+          });
+        }, { threshold: 0.01, rootMargin: '0px 0px 40px 0px' });
+
+        document.querySelectorAll('.tilt-card').forEach(card => {
+          cardRevealObserver.observe(card);
+        });
+
         const scrollAnimatorObserver = new IntersectionObserver((entries) => {
           entries.forEach(entry => {
             if (entry.isIntersecting) {
@@ -918,29 +960,16 @@ font-weight:800;color:white">AI</div>` }
               const targetsToBlur = sec.querySelectorAll('.blur-entry');
               targetsToBlur.forEach(node => node.classList.add('enter'));
 
-              // Staggered cascade reveal of cards (.tilt-card)
+              // Reveal any section cards on desktop in a clean stagger (mobile cards also covered individually above)
               const cardsToAnimate = sec.querySelectorAll('.tilt-card');
-              if (cardsToAnimate.length > 0) {
-                gsap.fromTo(cardsToAnimate,
-                  { opacity: 0, scale: 0.8 },
-                  { 
-                    opacity: 1, 
-                    scale: 1, 
-                    duration: 1.0, 
-                    ease: 'back.out(1.8)', 
-                    stagger: 0.15, // 150ms cascade delay
-                    onComplete: () => {
-                      // Reset properties cleanly after reveal to keep dynamic hover tilt unaffected
-                      cardsToAnimate.forEach(card => {
-                        gsap.set(card, { clearProps: 'transform,opacity' });
-                        card.style.opacity = '1';
-                      });
-                    }
-                  }
-                );
+              if (cardsToAnimate.length > 0 && window.innerWidth >= 768) {
+                cardsToAnimate.forEach((card, idx) => {
+                  revealTiltCard(card, idx * 0.12);
+                  cardRevealObserver.unobserve(card);
+                });
               }
 
-              // Trigger photo progress bar in Sky Tower
+              // Trigger progress bars (Battle Tested & Sky Tower)
               const progBars = sec.querySelectorAll('.progress-bar-val');
               progBars.forEach(bar => {
                 const w = bar.getAttribute('data-width');
@@ -956,7 +985,7 @@ font-weight:800;color:white">AI</div>` }
               scrollAnimatorObserver.unobserve(sec);
             }
           });
-        }, { threshold: 0.15, rootMargin: '0px 0px -10% 0px' });
+        }, { threshold: 0.01, rootMargin: '0px 0px -20px 0px' });
 
         sectionsList.forEach(el => scrollAnimatorObserver.observe(el));
 

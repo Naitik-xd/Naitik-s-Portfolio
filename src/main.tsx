@@ -11,11 +11,7 @@ inject();
 
 const canvasRootElement = document.getElementById('canvas-root');
 if (canvasRootElement) {
-  createRoot(canvasRootElement).render(
-    <StrictMode>
-      <CanvasBackground />
-    </StrictMode>,
-  );
+  createRoot(canvasRootElement).render(<CanvasBackground />);
 }
 
 const sakuraRootElement = document.getElementById('sakura-root');
