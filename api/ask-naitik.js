@@ -15,21 +15,25 @@ const RATE_LIMIT_MAX = 20;
 const RATE_LIMIT_WINDOW = 3 * 60 * 60 * 1000; // 3 hours
 const BAN_DURATION = 24 * 60 * 60 * 1000; // 24 hours
 
-// Helper for webhooks
+// Helper for webhooks with timeout so a slow webhook never stalls the stream
 async function notifyDiscord(msg) {
-  if (process.env.DISCORD_WEBHOOK_URL) {
-    try {
-      await fetch(process.env.DISCORD_WEBHOOK_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-          content: String(msg).substring(0, 1950),
-          allowed_mentions: { parse: [] } 
-        })
-      });
-    } catch (e) {
-      console.error("Webhook error:", e);
-    }
+  if (!process.env.DISCORD_WEBHOOK_URL) return;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    await fetch(process.env.DISCORD_WEBHOOK_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        content: String(msg).substring(0, 1950),
+        allowed_mentions: { parse: [] }
+      }),
+      signal: controller.signal
+    });
+  } catch (e) {
+    console.error("Webhook error:", e);
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
@@ -69,15 +73,27 @@ export default async function handler(req, res) {
   }
 
   if (!supabase) {
-    return res.status(500).json({ error: "Supabase credentials are not configured in environment variables." });
+    return res.status(500).json({ error: "Server configuration error." });
   }
 
   try {
     const rawIp = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown';
-    const ip = rawIp.split(',')[0].trim();
+    const ip = String(rawIp).split(',')[0].trim();
 
-    const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
-    const { message, history, userName, userContact } = body;
+    let body = req.body;
+    if (typeof body === 'string') {
+      try {
+        body = JSON.parse(body);
+      } catch {
+        return res.status(400).json({ error: "Invalid request payload." });
+      }
+    }
+    const { message, history, userName, userContact } = body || {};
+
+    if (typeof message !== 'string' || !message.trim()) {
+      return res.status(400).json({ error: "Message is required." });
+    }
+    const cleanMessage = message.slice(0, 4000);
 
     function sanitize(input, maxLength = 100) {
       if (!input || typeof input !== 'string') return null;
@@ -88,107 +104,147 @@ export default async function handler(req, res) {
     const safeContact = sanitize(userContact) || "Not provided";
 
     // Handle admin unban command
-    if (message && message.startsWith('/admin-unban')) {
-      const parts = message.trim().split(/\s+/);
+    if (cleanMessage.startsWith('/admin-unban')) {
+      const parts = cleanMessage.trim().split(/\s+/);
       const pass = process.env.ADMIN_PASSWORD ? process.env.ADMIN_PASSWORD.trim() : null;
       const providedPass = parts.slice(2).join(' ').trim();
-      
+
       if (pass && verifyAdminPass(providedPass, pass)) {
         let targetIp = parts[1] ? parts[1].trim().toLowerCase() : '';
         if (targetIp === 'me') targetIp = ip;
-        
+        if (!targetIp) {
+          res.setHeader('Content-Type', 'application/x-ndjson');
+          return res.status(200).send(JSON.stringify({ reply: "Failed to unban: Missing target IP." }) + '\n');
+        }
+
         await supabase.from('rate_limits').delete().eq('ip_address', targetIp);
-        res.setHeader('Content-Type', 'application/x-ndjson'); return res.status(200).send(JSON.stringify({ reply: `Success: IP ${targetIp} has been unbanned and rate limits reset.` }) + '\n');
+        res.setHeader('Content-Type', 'application/x-ndjson');
+        return res.status(200).send(JSON.stringify({ reply: `Success: IP ${targetIp} has been unbanned and rate limits reset.` }) + '\n');
       }
-      res.setHeader('Content-Type', 'application/x-ndjson'); return res.status(200).send(JSON.stringify({ reply: "Failed to unban: Incorrect password or format. Use: /admin-unban [IP or 'me'] [PASSWORD]" }) + '\n');
+      res.setHeader('Content-Type', 'application/x-ndjson');
+      return res.status(200).send(JSON.stringify({ reply: "Failed to unban: Incorrect password or format. Use: /admin-unban [IP or 'me'] [PASSWORD]" }) + '\n');
     }
 
     // Handle admin ban command
-    if (message && message.startsWith('/admin-ban')) {
-      const parts = message.trim().split(/\s+/);
+    if (cleanMessage.startsWith('/admin-ban')) {
+      const parts = cleanMessage.trim().split(/\s+/);
       const pass = process.env.ADMIN_PASSWORD ? process.env.ADMIN_PASSWORD.trim() : null;
       const providedPass = parts.slice(2).join(' ').trim();
-      
+
       if (pass && verifyAdminPass(providedPass, pass)) {
         let targetIp = parts[1] ? parts[1].trim().toLowerCase() : '';
         if (targetIp === 'me') targetIp = ip;
-        
+        if (!targetIp) {
+          res.setHeader('Content-Type', 'application/x-ndjson');
+          return res.status(200).send(JSON.stringify({ reply: "Failed to ban: Missing target IP." }) + '\n');
+        }
+
         const now = Date.now();
-        await supabase.from('rate_limits').upsert({
-          ip_address: targetIp,
-          banned_until: now + BAN_DURATION,
-          strikes: 3,
-          message_count: 0,
-          reset_time: now + RATE_LIMIT_WINDOW
-        }, { onConflict: 'ip_address' });
-        
-        await notifyDiscord(`🛡️ **Manual Ban Admin**: IP \`${targetIp}\` was just manually BANNED for 24 hours.`);
-        
-        res.setHeader('Content-Type', 'application/x-ndjson'); return res.status(200).send(JSON.stringify({ reply: `Success: IP ${targetIp} has been manually banned for 24 hours.` }) + '\n');
+        await Promise.allSettled([
+          supabase.from('rate_limits').upsert({
+            ip_address: targetIp,
+            banned_until: now + BAN_DURATION,
+            strikes: 3,
+            message_count: 0,
+            reset_time: now + RATE_LIMIT_WINDOW
+          }, { onConflict: 'ip_address' }),
+          notifyDiscord(`🛡️ **Manual Ban Admin**: IP \`${targetIp}\` was just manually BANNED for 24 hours.`)
+        ]);
+
+        res.setHeader('Content-Type', 'application/x-ndjson');
+        return res.status(200).send(JSON.stringify({ reply: `Success: IP ${targetIp} has been manually banned for 24 hours.` }) + '\n');
       }
-      res.setHeader('Content-Type', 'application/x-ndjson'); return res.status(200).send(JSON.stringify({ reply: "Failed to ban: Incorrect password or format. Use: /admin-ban [IP] [PASSWORD]" }) + '\n');
+      res.setHeader('Content-Type', 'application/x-ndjson');
+      return res.status(200).send(JSON.stringify({ reply: "Failed to ban: Incorrect password or format. Use: /admin-ban [IP] [PASSWORD]" }) + '\n');
     }
 
+    // =========================================================================
+    // GATEKEEPER STAGE (Strict sequential security check BEFORE calling Gemini)
+    // Blocked or rate-limited visitors are rejected immediately with zero LLM call.
+    // =========================================================================
     const now = Date.now();
-    let { data: trackerData } = await supabase.from('rate_limits').select('*').eq('ip_address', ip).single();
-    
-    let tracker = trackerData || { 
-      ip_address: ip, 
-      message_count: 0, 
-      reset_time: now + RATE_LIMIT_WINDOW, 
-      strikes: 0, 
+    const { data: trackerData } = await supabase
+      .from('rate_limits')
+      .select('*')
+      .eq('ip_address', ip)
+      .maybeSingle();
+
+    const tracker = trackerData || {
+      ip_address: ip,
+      message_count: 0,
+      reset_time: now + RATE_LIMIT_WINDOW,
+      strikes: 0,
       banned_until: 0,
       user_name: safeName,
       user_email: safeContact,
       last_active: 0
     };
-    
+
     // Reset counters if window passed
     if (now > tracker.reset_time) {
       tracker.message_count = 0;
       tracker.reset_time = now + RATE_LIMIT_WINDOW;
     }
-    
-    // Check if banned
+
+    // Check if temporarily banned
     if (tracker.banned_until > now) {
-      res.setHeader('Content-Type', 'application/x-ndjson'); return res.status(200).send(JSON.stringify({ reply: "You have been temporarily blocked due to abuse or spam. Please try again tomorrow." }) + '\n');
+      res.setHeader('Content-Type', 'application/x-ndjson');
+      return res.status(200).send(JSON.stringify({ reply: "You have been temporarily blocked due to abuse or spam. Please try again tomorrow." }) + '\n');
     }
-    
+
     // Check if permanently banned (Admin toggle via Supabase Dashboard)
     if (tracker.is_banned === true) {
-      res.setHeader('Content-Type', 'application/x-ndjson'); return res.status(200).send(JSON.stringify({ reply: "Access Denied: This IP address has been permanently banned by the administrator." }) + '\n');
+      res.setHeader('Content-Type', 'application/x-ndjson');
+      return res.status(200).send(JSON.stringify({ reply: "Access Denied: This IP address has been permanently banned by the administrator." }) + '\n');
     }
-    
+
+    // Check rate limit
+    if (tracker.message_count >= RATE_LIMIT_MAX) {
+      if (tracker.message_count === RATE_LIMIT_MAX) {
+        tracker.message_count++; // Increment so we only notify once
+        await Promise.allSettled([
+          notifyDiscord(`⚠️ **Rate Limit Reached**: IP \`${ip}\` hit the ${RATE_LIMIT_MAX} message limit.`),
+          supabase.from('rate_limits').upsert(tracker, { onConflict: 'ip_address' })
+        ]);
+      }
+      res.setHeader('Content-Type', 'application/x-ndjson');
+      return res.status(200).send(JSON.stringify({ reply: "You've reached the message limit. Please try again in a few hours." }) + '\n');
+    }
+
+    const apiKey = process.env.GAPI_KEY || process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ error: "Server configuration error." });
+    }
+
     // Check session timeout for Discord notification (60 minutes) or new name
     const SESSION_TIMEOUT = 60 * 60 * 1000;
     const isNewSession = now - (tracker.last_active || 0) > SESSION_TIMEOUT;
     const isNewName = safeName !== "A visitor" && tracker.user_name !== safeName;
 
-    if ((isNewSession || isNewName) && message && !message.startsWith('/admin')) {
-      const contactText = safeContact !== "Not provided" ? `
-📞 Contact: ${safeContact}` : '';
-      await notifyDiscord(`🔔 **${safeName}** (IP: \`${ip}\`) started a new chat session!${contactText}`);
-    }
-
-    // Update tracker info
+    // Update tracker info in memory & launch DB upsert + Discord alert IN PARALLEL with Gemini!
     tracker.last_active = now;
     if (safeName !== "A visitor") tracker.user_name = safeName;
     if (safeContact !== "Not provided") tracker.user_email = safeContact;
-
-    // Check rate limit
-    if (tracker.message_count >= RATE_LIMIT_MAX) {
-      if (tracker.message_count === RATE_LIMIT_MAX) {
-         await notifyDiscord(`⚠️ **Rate Limit Reached**: IP \`${ip}\` hit the ${RATE_LIMIT_MAX} message limit.`);
-         tracker.message_count++; // Increment so we only notify once
-         await supabase.from('rate_limits').upsert(tracker, { onConflict: 'ip_address' });
-      }
-      res.setHeader('Content-Type', 'application/x-ndjson'); return res.status(200).send(JSON.stringify({ reply: "You've reached the message limit. Please try again in a few hours." }) + '\n');
-    }
-    
-    // Increment message count
     tracker.message_count++;
-    await supabase.from('rate_limits').upsert(tracker, { onConflict: 'ip_address' });
 
+    const backgroundSideEffects = [
+      supabase.from('rate_limits').upsert(tracker, { onConflict: 'ip_address' })
+    ];
+    if ((isNewSession || isNewName) && !cleanMessage.startsWith('/admin')) {
+      const contactText = safeContact !== "Not provided" ? `\n📞 Contact: ${safeContact}` : '';
+      backgroundSideEffects.push(
+        notifyDiscord(`🔔 **${safeName}** (IP: \`${ip}\`) started a new chat session!${contactText}`)
+      );
+    }
+
+    // Start DB write & Discord notification concurrently right BEFORE calling Gemini,
+    // then await settlement right before closing the HTTP stream so nothing blocks Gemini
+    // AND Vercel serverless never drops pending background tasks.
+    const backgroundPromise = Promise.allSettled(backgroundSideEffects);
+
+    // =========================================================================
+    // GEMINI STREAMING (Untouched model selection, system prompt, tools, & tone)
+    // =========================================================================
     const systemPrompt = `You are NA Assistant on Naitik Agarwal portfolio. Be casual and helpful.
 The user you are speaking with is named: ${safeName}. Greet them or use their name naturally if appropriate.
 Naitik is an AI Explorer, Prompt Engineer, Vibe Coder and Creator.
@@ -216,31 +272,19 @@ Social Links:
 Rules: Keep answers concise. Use bullet points for lists. **NEVER output raw plain-text URLs (such as https://...) anywhere in your reply; ALWAYS wrap every link in short, descriptive Markdown text (e.g., [Live Project](url), [View Certificate](url), [View Program](url), [GitHub](url)).** Never make up information. End contact answers with his email or provide relevant social links. Furthermore, ensure that all responses respect legal boundaries and copyright laws. If a user wants to give feedback, report a bug, or share an experience, use the 'sendFeedbackToDiscord' tool to capture it. If a user provides their phone number, email address, or contact details for Naitik to reach out to them, use the 'sendContactLeadToDiscord' tool to capture and forward it. If a user asks a question about Naitik that you do not have the answer to (e.g. his age, location, personal details), do NOT say 'I don't know'. Instead, use the 'forwardUnknownQuery' tool to notify him. If they have doubts or questions requiring Naitik's help, direct them to email hi.naitik.dev@gmail.com. 
 Privacy & Terms: If asked, briefly explain that we collect name, email, IP, and chat inputs strictly for security (anti-spam) and AI features. No data is sold. Third parties used: Google Gemini, Supabase, Discord. For data deletion, users can email hi.naitik.dev@gmail.com. Disclaimer: AI responses may make mistakes and do not form binding agreements. Projects and assets are Naitik's intellectual property.`;
 
-    const apiKey = process.env.GAPI_KEY || process.env.GEMINI_API_KEY;
-    if (!apiKey) {
-      return res.status(500).json({ error: "GAPI_KEY is not configured" });
-    }
-
     const modelsToTry = [
       'gemini-2.5-flash',
       'gemini-3.5-flash',
       'gemini-flash-latest'
     ];
 
-    // Construct the contents payload for Gemini API
     const contents = [];
-    
-    // Using system instructions supported via system_instruction in Gemini REST API
-    const system_instruction = {
-      parts: [{ text: systemPrompt }]
-    };
-
-    if (history && history.length > 0) {
-      for (const msg of history) {
-        if (msg.role && msg.content) {
+    if (Array.isArray(history) && history.length > 0) {
+      for (const msg of history.slice(-30)) {
+        if (msg && msg.role && typeof msg.content === 'string') {
           contents.push({
             role: msg.role === 'model' ? 'model' : 'user',
-            parts: [{ text: msg.content }]
+            parts: [{ text: msg.content.slice(0, 4000) }]
           });
         }
       }
@@ -248,7 +292,7 @@ Privacy & Terms: If asked, briefly explain that we collect name, email, IP, and 
 
     contents.push({
       role: 'user',
-      parts: [{ text: message }]
+      parts: [{ text: cleanMessage }]
     });
 
     const payload = {
@@ -336,40 +380,42 @@ Privacy & Terms: If asked, briefly explain that we collect name, email, IP, and 
       }],
       generationConfig: {
         temperature: 0.8,
-        maxOutputTokens: 1500 // Allow enough tokens for thinking models
+        maxOutputTokens: 1500
       }
     };
 
     let response;
-    let lastError = "Upstream API error";
+    let lastStatus = 502;
 
     for (const model of modelsToTry) {
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse&key=${apiKey}`;
-      
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`;
+
       try {
         response = await fetch(apiUrl, {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
           },
           body: JSON.stringify(payload)
         });
 
         if (response.ok) {
-          // Success! Break out of the loop
           break;
         } else {
-          const data = await response.json();
-          lastError = (data.error && data.error.message) ? data.error.message : `API Error on ${model}`;
+          lastStatus = response.status;
+          const data = await response.json().catch(() => ({}));
+          console.error(`Gemini upstream error on ${model} (${response.status}):`, data?.error?.message || response.statusText);
         }
       } catch (err) {
-        lastError = err.message;
+        console.error(`Gemini fetch error on ${model}:`, err?.message || err);
       }
     }
 
     if (!response || !response.ok) {
-      // If all models hit quota or fail, return the error so the user can debug their API key
-      res.setHeader('Content-Type', 'application/x-ndjson'); return res.status(200).send(JSON.stringify({ reply: `Error: ${lastError}` }) + '\n');
+      await backgroundPromise;
+      res.setHeader('Content-Type', 'application/x-ndjson');
+      return res.status(200).send(JSON.stringify({ reply: `The AI service is temporarily unavailable (${lastStatus}). Please try again in a moment.` }) + '\n');
     }
 
     res.setHeader('Content-Type', 'application/x-ndjson');
@@ -387,10 +433,10 @@ Privacy & Terms: If asked, briefly explain that we collect name, email, IP, and 
       const { done, value } = await reader.read();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
-      
+
       const lines = buffer.split('\n');
-      buffer = lines.pop(); // keep last incomplete line
-      
+      buffer = lines.pop();
+
       for (const line of lines) {
         if (line.startsWith('data: ')) {
           const dataStr = line.slice(6);
@@ -398,12 +444,12 @@ Privacy & Terms: If asked, briefly explain that we collect name, email, IP, and 
           try {
             const data = JSON.parse(dataStr);
             const parts = data.candidates?.[0]?.content?.parts || [];
-            
+
             for (const p of parts) {
               if (p.functionCall) {
                 const functionName = p.functionCall.name;
-                const args = p.functionCall.args;
-                
+                const args = p.functionCall.args || {};
+
                 let action = null;
                 let internalReply = "";
 
@@ -411,51 +457,53 @@ Privacy & Terms: If asked, briefly explain that we collect name, email, IP, and 
                   action = { type: 'switchTheme', theme: args.theme };
                   internalReply = `Switched the website to ${args.theme} mode!`;
                 } else if (functionName === 'sendFeedbackToDiscord') {
-                  const contactText = safeContact !== "Not provided" ? `\
-**Email:** ${safeContact}` : '';
-                  await notifyDiscord(`💬 **Feedback from ${safeName}** (IP: \`${ip}\`)${contactText}\
-**Message:** ${args.feedbackMessage}`);
+                  const contactText = safeContact !== "Not provided" ? `\n**Email:** ${safeContact}` : '';
+                  await notifyDiscord(`💬 **Feedback from ${safeName}** (IP: \`${ip}\`)${contactText}\n**Message:** ${args.feedbackMessage}`);
                   internalReply = "Thank you! I've sent your feedback directly to Naitik's Discord.";
                 } else if (functionName === 'forwardUnknownQuery') {
                   const contactText = safeContact !== "Not provided" ? `\n**Email:** ${safeContact}` : '';
                   await notifyDiscord(`❓ **Unknown Query from ${safeName}** (IP: \`${ip}\`)${contactText}\n**Query:** ${args.query}`);
                   internalReply = "I have noted your question and forwarded it directly to Naitik. He will reach out to assist you as soon as possible.";
                 } else if (functionName === 'sendContactLeadToDiscord') {
-                  const providedContact = (args && args.contactInfo) ? String(args.contactInfo).trim() : safeContact;
-                  const purposeText = (args && args.purpose) ? `\n**Reason:** ${String(args.purpose).trim()}` : '';
+                  const providedContact = args.contactInfo ? String(args.contactInfo).trim() : safeContact;
+                  const purposeText = args.purpose ? `\n**Reason:** ${String(args.purpose).trim()}` : '';
                   const sessionContactText = (safeContact !== "Not provided" && safeContact !== providedContact) ? `\n**Session Contact:** ${safeContact}` : '';
                   await notifyDiscord(`📩 **New Contact Request from ${safeName}** (IP: \`${ip}\`)\n**Contact Info:** ${providedContact}${sessionContactText}${purposeText}`);
                   internalReply = "Got it! I've forwarded your contact details directly to Naitik. He will reach out to you soon!";
                 } else if (functionName === 'reportAbuse') {
                   tracker.strikes++;
                   if (tracker.strikes >= 3) {
-                     tracker.banned_until = now + BAN_DURATION;
-                     await supabase.from('rate_limits').upsert(tracker, { onConflict: 'ip_address' });
-                     if (tracker.strikes === 3) {
-                         await notifyDiscord(`🚨 **SPAM ALERT**: IP \`${ip}\` was just BANNED for 24 hours after 3 strikes. Reason: ${args.reason}`);
-                     }
-                     internalReply = "Conversation terminated due to abuse. You are blocked for 24 hours.";
+                    tracker.banned_until = now + BAN_DURATION;
+                    await Promise.allSettled([
+                      supabase.from('rate_limits').upsert(tracker, { onConflict: 'ip_address' }),
+                      tracker.strikes === 3
+                        ? notifyDiscord(`🚨 **SPAM ALERT**: IP \`${ip}\` was just BANNED for 24 hours after 3 strikes. Reason: ${args.reason}`)
+                        : Promise.resolve()
+                    ]);
+                    internalReply = "Conversation terminated due to abuse. You are blocked for 24 hours.";
                   } else {
-                     await supabase.from('rate_limits').upsert(tracker, { onConflict: 'ip_address' });
-                     if (tracker.strikes === 2) {
-                       internalReply = "Warning: Please ask a clear question or stop the inappropriate behavior, or I will have to pause this chat.";
-                     } else {
-                       internalReply = "I didn't quite catch that. Did you have a question about Naitik's work?";
-                     }
+                    await supabase.from('rate_limits').upsert(tracker, { onConflict: 'ip_address' });
+                    if (tracker.strikes === 2) {
+                      internalReply = "Warning: Please ask a clear question or stop the inappropriate behavior, or I will have to pause this chat.";
+                    } else {
+                      internalReply = "I didn't quite catch that. Did you have a question about Naitik's work?";
+                    }
                   }
                 }
-                
+
                 res.write(JSON.stringify({ action, reply: internalReply }) + '\n');
               } else if (p.text) {
                 res.write(JSON.stringify({ text: p.text }) + '\n');
               }
             }
           } catch (e) {
-            console.error("Parse error", e, "on string", dataStr);
+            console.error("Parse error", e);
           }
         }
       }
     }
+
+    await backgroundPromise;
     res.end();
   } catch (error) {
     console.error("Function error:", error);
