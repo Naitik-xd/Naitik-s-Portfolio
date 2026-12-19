@@ -1,9 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://na1t1k.vercel.app/</loc>
-    <lastmod>2026-12-11</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://na1t1k.vercel.app/naitik-agarwal.jpg</image:loc>
+      <image:title>Naitik Agarwal — Official Portfolio Avatar</image:title>
+      <image:caption>Naitik Agarwal (na1t1k), AI Explorer, Prompt Engineer &amp; Vibe Coder</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://na1t1k.vercel.app/og-image.jpg?v=3</image:loc>
+      <image:title>Naitik Agarwal Portfolio — Building AI-Native Prototypes</image:title>
+      <image:caption>Official portfolio preview for Naitik Agarwal — AI Explorer, Prompt Engineer &amp; Vibe Coder</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://na1t1k.vercel.app/sky-tower-1.jpg</image:loc>
+      <image:title>Sky Tower Photography by Naitik Agarwal</image:title>
+      <image:caption>4th of 135 — MDI Gurugram Photography Competition Selected Entry by Naitik Agarwal</image:caption>
+    </image:image>
   </url>
 </urlset>
